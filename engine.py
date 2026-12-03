@@ -120,6 +120,35 @@ def graph(item, method, endpoint, **params):
     return resp.json()
 
 
+def verified_account(page):
+    prefix = page.upper()
+    uid = os.environ[prefix + "_ID"]
+    account = graph({"page": page}, "GET", uid, fields="username")
+    names = (CONFIG[page]["handle"], os.environ[prefix + "_USERNAME"])
+    if any(account["username"].casefold() != name.casefold() for name in names):
+        raise ValueError("Instagram username differs from the configured account")
+    return uid
+
+
+def upload_direct(item, path, uid):
+    page = item["page"]
+    container = graph(item, "POST", uid + "/media", media_type="REELS",
+                      upload_type="resumable", caption=item["caption"])
+    endpoint = container["uri"]
+    if not endpoint.startswith("https://rupload.facebook.com/ig-api-upload/"):
+        raise ValueError("Unexpected Meta upload destination")
+    headers = {"Authorization": "OAuth " + os.environ[page.upper() + "_TOKEN"],
+               "offset": "0", "file_size": str(path.stat().st_size)}
+    with path.open("rb") as video_file:
+        response = requests.post(endpoint, headers=headers, data=video_file,
+                                 timeout=180, allow_redirects=False)
+    response.raise_for_status()
+    if not response.json().get("success"):
+        raise ValueError("Meta did not confirm the video upload")
+    item.update(status="container", container=container["id"])
+    save(item)
+
+
 def process(item, mode, now):
     page = item["page"]
     if page not in CONFIG or not CONFIG[page].get("enabled", True):
@@ -135,7 +164,7 @@ def process(item, mode, now):
         item["status"]="expired"
         return save(item)
     if mode=="render" and status=="planned":
-        import boto3
+        uid = verified_account(page) if not os.getenv("VIDEO_BUCKET") else None
         with tempfile.TemporaryDirectory() as d:
             path = Path(d)/"clip.mp4"
             if page=="cards" and " ".join(CARDS[item["seed"]][1:])!=item["copy"]:
@@ -145,16 +174,16 @@ def process(item, mode, now):
                 video(page,item["seed"],item["style"],path,track)
             else:
                 render(page,item["seed"],item["style"],path,track)
+            if uid is not None:
+                return upload_direct(item, path, uid)
+            import boto3
             key = f"reels/{item['id']}-{hashlib.sha256(path.read_bytes()).hexdigest()[:12]}.mp4"
             boto3.client("s3",endpoint_url=os.getenv("S3_ENDPOINT") or None).upload_file(
                 str(path),os.environ["VIDEO_BUCKET"],key,ExtraArgs={"ContentType":"video/mp4"})
             item.update(status="ready",url=os.environ["VIDEO_BASE_URL"].rstrip("/")+"/"+key)
             save(item)
     if mode=="publish" and due<=now and status in ("ready","container","publishing"):
-        uid = os.environ[page.upper()+"_ID"]
-        username = graph(item,"GET",uid,fields="username")["username"]
-        if username.casefold()!=os.environ[page.upper()+"_USERNAME"].casefold():
-            raise ValueError("Connected Instagram account differs from configured username")
+        uid = verified_account(page)
         if status=="publishing":
             item["status"]="review"
             return save(item)
@@ -195,8 +224,14 @@ def process(item, mode, now):
 
 if __name__=="__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode",choices=["studio","render","publish","metrics","topup","all"])
+    parser.add_argument("mode",choices=["studio","render","publish","metrics","topup","all","verify"])
     mode = parser.parse_args().mode
+    if mode == "verify":
+        for page, cfg in CONFIG.items():
+            if cfg.get("enabled", True):
+                verified_account(page)
+                print("Verified @" + cfg["handle"])
+        raise SystemExit(0)
     now = datetime.now(ZONE)
     if mode in ("studio","topup","all"):
         studio(now)
