@@ -1,0 +1,84 @@
+name: Reel network
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        type: choice
+        options: [all, studio, render, topup, publish, metrics]
+        default: all
+  schedule:
+    - cron: '*/15 * * * *'
+permissions:
+  contents: write
+concurrency:
+  group: reel-network
+  cancel-in-progress: false
+jobs:
+  network:
+    if: vars.NETWORK_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pillow boto3 requests numpy
+      - name: Run due jobs in New York time
+        env:
+          PHASE: ${{ inputs.phase }}
+          GRAPH_VERSION: ${{ vars.GRAPH_VERSION }}
+          AWS_DEFAULT_REGION: ${{ vars.AWS_DEFAULT_REGION }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          VIDEO_BUCKET: ${{ vars.VIDEO_BUCKET }}
+          VIDEO_BASE_URL: ${{ vars.VIDEO_BASE_URL }}
+          S3_ENDPOINT: ${{ vars.S3_ENDPOINT }}
+          CARDS_ID: ${{ vars.CARDS_ID }}
+          CARDS_USERNAME: ${{ vars.CARDS_USERNAME }}
+          CARDS_TOKEN: ${{ secrets.CARDS_TOKEN }}
+          SORT_ID: ${{ vars.SORT_ID }}
+          SORT_USERNAME: ${{ vars.SORT_USERNAME }}
+          SORT_TOKEN: ${{ secrets.SORT_TOKEN }}
+          CURVES_ID: ${{ vars.CURVES_ID }}
+          CURVES_USERNAME: ${{ vars.CURVES_USERNAME }}
+          CURVES_TOKEN: ${{ secrets.CURVES_TOKEN }}
+          STAGE_ID: ${{ vars.STAGE_ID }}
+          STAGE_USERNAME: ${{ vars.STAGE_USERNAME }}
+          STAGE_TOKEN: ${{ secrets.STAGE_TOKEN }}
+          BODY_ID: ${{ vars.BODY_ID }}
+          BODY_USERNAME: ${{ vars.BODY_USERNAME }}
+          BODY_TOKEN: ${{ secrets.BODY_TOKEN }}
+          MAPS_ID: ${{ vars.MAPS_ID }}
+          MAPS_USERNAME: ${{ vars.MAPS_USERNAME }}
+          MAPS_TOKEN: ${{ secrets.MAPS_TOKEN }}
+          WASH_ID: ${{ vars.WASH_ID }}
+          WASH_USERNAME: ${{ vars.WASH_USERNAME }}
+          WASH_TOKEN: ${{ secrets.WASH_TOKEN }}
+          TOWN_ID: ${{ vars.TOWN_ID }}
+          TOWN_USERNAME: ${{ vars.TOWN_USERNAME }}
+          TOWN_TOKEN: ${{ secrets.TOWN_TOKEN }}
+          ILLUSION_ID: ${{ vars.ILLUSION_ID }}
+          ILLUSION_USERNAME: ${{ vars.ILLUSION_USERNAME }}
+          ILLUSION_TOKEN: ${{ secrets.ILLUSION_TOKEN }}
+        run: |
+          set -eu
+          git config user.name "Reel scheduler"
+          git config user.email "reel-scheduler@users.noreply.github.com"
+          run_phase() {
+            case "$1" in render|topup|all)
+              command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
+            esac
+            python engine.py "$1"
+          }
+          if [ -n "$PHASE" ]; then run_phase "$PHASE"; exit; fi
+          hour=$(TZ=America/New_York date +%H)
+          minute=$(TZ=America/New_York date +%M)
+          case "$hour" in
+            01) if [ "$minute" -ge 45 ]; then run_phase studio; fi ;;
+            03) if [ "$minute" -ge 30 ]; then run_phase render; fi ;;
+            04|10|16) run_phase topup ;;
+            02) run_phase metrics ;;
+          esac
+          run_phase publish
