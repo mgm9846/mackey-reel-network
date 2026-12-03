@@ -1,0 +1,110 @@
+{
+  "cards": {
+    "name": "Did That Too",
+    "hours": [
+      "12:15",
+      "16:45",
+      "20:30"
+    ],
+    "retired_styles": [],
+    "enabled": false
+  },
+  "sort": {
+    "name": "Last Bar In Place",
+    "hours": [
+      "11:15",
+      "15:45",
+      "19:30"
+    ],
+    "retired_styles": [],
+    "enabled": false
+  },
+  "curves": {
+    "name": "One Closed Curve",
+    "hours": [
+      "11:45",
+      "16:15",
+      "20:00"
+    ],
+    "retired_styles": [],
+    "enabled": false
+  },
+  "stage": {
+    "name": "Afterlight Assembly",
+    "handle": "afterlightassembly",
+    "bio": "A tiny concert rig wired to Mackey\u2019s music. Bass moves the crowd. Treble drives the beams.",
+    "caption": "What does this track look like from the back of the room?",
+    "hours": [
+      "11:00",
+      "15:00",
+      "19:00"
+    ],
+    "retired_styles": [],
+    "enabled": false
+  },
+  "body": {
+    "name": "Pocket Anatomy",
+    "handle": "pocketanatomy",
+    "bio": "One dancer, one groove. Watch where the rhythm lands.",
+    "caption": "Follow the knees, then the shoulders.",
+    "hours": [
+      "12:15",
+      "16:15",
+      "20:15"
+    ],
+    "retired_styles": [],
+    "enabled": false
+  },
+  "maps": {
+    "name": "Contour FM",
+    "handle": "contourfm",
+    "bio": "Moving contour maps drawn from the frequencies in Mackey\u2019s tracks.",
+    "caption": "Three frequency bands, one moving map.",
+    "hours": [
+      "11:30",
+      "15:30",
+      "19:30"
+    ],
+    "retired_styles": [],
+    "enabled": false
+  },
+  "wash": {
+    "name": "Spin Cycle Afterhours",
+    "handle": "spincycleafterhours",
+    "bio": "Midnight laundromat loops. The machines light up to Mackey\u2019s music.",
+    "caption": "The midnight wash is on.",
+    "hours": [
+      "12:45",
+      "16:45",
+      "20:45"
+    ],
+    "retired_styles": [],
+    "enabled": false
+  },
+  "town": {
+    "name": "Last Stop Miniatures",
+    "handle": "laststopminiatures",
+    "bio": "Little stories from a town small enough to fit on a record sleeve. Music by Mackey.",
+    "caption": "Something happened at the bus stop tonight.",
+    "hours": [
+      "11:00",
+      "15:00",
+      "19:00"
+    ],
+    "retired_styles": [],
+    "enabled": false
+  },
+  "illusion": {
+    "name": "Second Look Lab",
+    "handle": "secondlookslab",
+    "bio": "One optical puzzle. A few seconds to guess. The reveal lands over a Mackey track.",
+    "caption": "Make your guess before the reveal.",
+    "hours": [
+      "12:15",
+      "16:15",
+      "20:15"
+    ],
+    "retired_styles": [],
+    "enabled": true
+  }
+}
