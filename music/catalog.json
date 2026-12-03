@@ -1,0 +1,114 @@
+[
+  {
+    "id": "dead-signal",
+    "artist": "Mackey",
+    "title": "Dead Signal",
+    "file": "music/dead-signal.m4a",
+    "start_seconds": 50,
+    "reveal_seconds": 2.786
+  },
+  {
+    "id": "interlude",
+    "title": "interlude",
+    "artist": "Mackey",
+    "file": "music/interlude.m4a",
+    "start_seconds": 15.7,
+    "reveal_seconds": 2.8
+  },
+  {
+    "id": "breakdown",
+    "title": "BREAKdown",
+    "artist": "Mackey",
+    "file": "music/breakdown.m4a",
+    "start_seconds": 184.9,
+    "reveal_seconds": 2.7
+  },
+  {
+    "id": "displacement",
+    "title": "DISPLACEMENT",
+    "artist": "Mackey",
+    "file": "music/displacement.m4a",
+    "start_seconds": 204.7,
+    "reveal_seconds": 3.2
+  },
+  {
+    "id": "hypnotized-3",
+    "title": "HYPNOTIZED 3",
+    "artist": "Mackey",
+    "file": "music/hypnotized-3.m4a",
+    "start_seconds": 15.45,
+    "reveal_seconds": 3.4
+  },
+  {
+    "id": "skyline",
+    "title": "SKYline",
+    "artist": "Mackey",
+    "file": "music/skyline.m4a",
+    "start_seconds": 83.05,
+    "reveal_seconds": 3.7
+  },
+  {
+    "id": "stomp",
+    "title": "STOMP",
+    "artist": "Mackey",
+    "file": "music/stomp.m4a",
+    "start_seconds": 53.15,
+    "reveal_seconds": 3.0
+  },
+  {
+    "id": "somewhere-else",
+    "title": "Somewhere Else",
+    "artist": "Mackey",
+    "file": "music/somewhere-else.m4a",
+    "start_seconds": 38.55,
+    "reveal_seconds": 3.45
+  },
+  {
+    "id": "the-end",
+    "title": "The End",
+    "artist": "Mackey",
+    "file": "music/the-end.m4a",
+    "start_seconds": 89.15,
+    "reveal_seconds": 2.2
+  },
+  {
+    "id": "uncertainty",
+    "title": "UNCERTAINTY",
+    "artist": "Mackey",
+    "file": "music/uncertainty.m4a",
+    "start_seconds": 71.3,
+    "reveal_seconds": 2.15
+  },
+  {
+    "id": "vortex",
+    "title": "VORTEX",
+    "artist": "Mackey",
+    "file": "music/vortex.m4a",
+    "start_seconds": 96.55,
+    "reveal_seconds": 3.3
+  },
+  {
+    "id": "journey",
+    "title": "journey",
+    "artist": "Mackey",
+    "file": "music/journey.m4a",
+    "start_seconds": 184.9,
+    "reveal_seconds": 2.9
+  },
+  {
+    "id": "memories",
+    "title": "memories",
+    "artist": "Mackey",
+    "file": "music/memories.m4a",
+    "start_seconds": 66.35,
+    "reveal_seconds": 3.55
+  },
+  {
+    "id": "nostalgia",
+    "title": "nostalgia",
+    "artist": "Mackey",
+    "file": "music/nostalgia.m4a",
+    "start_seconds": 63.0,
+    "reveal_seconds": 3.0
+  }
+]
