@@ -106,5 +106,60 @@
     ],
     "retired_styles": [],
     "enabled": true
+  },
+  "townfiles": {
+    "handle": "talesfromthetownfiles",
+    "hours": [
+      "11:15",
+      "18:45",
+      "22:45"
+    ],
+    "enabled": true,
+    "retired_styles": [],
+    "instagram_id": "17841470608083363"
+  },
+  "plots": {
+    "handle": "plotsafterhours",
+    "hours": [
+      "13:45",
+      "19:45",
+      "23:45"
+    ],
+    "enabled": true,
+    "retired_styles": [],
+    "instagram_id": "17841457177444698"
+  },
+  "transmissions": {
+    "handle": "theforgottentransmissions",
+    "hours": [
+      "12:45",
+      "17:15",
+      "21:45"
+    ],
+    "enabled": true,
+    "retired_styles": [],
+    "instagram_id": "17841479857583512"
+  },
+  "oasis": {
+    "handle": "syntheticoasis",
+    "hours": [
+      "09:45",
+      "15:15",
+      "20:45"
+    ],
+    "enabled": true,
+    "retired_styles": [],
+    "instagram_id": "17841434530294812"
+  },
+  "coordinates": {
+    "handle": "beyondthecoordinates1",
+    "hours": [
+      "08:45",
+      "14:15",
+      "17:45"
+    ],
+    "enabled": true,
+    "retired_styles": [],
+    "instagram_id": "17841470668644548"
   }
 }

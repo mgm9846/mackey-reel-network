@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 
 import requests
 
+import shows
 from render import CARDS, render
 from visuals import NAMES, video
 
@@ -28,14 +29,28 @@ def records():
     return [json.loads(p.read_text()) for p in sorted(STATE.glob("*.json"))]
 
 
-def save(item):
+def record_run():
+    return {"event": os.getenv("GITHUB_EVENT_NAME", "local"),
+            "run_id": os.getenv("GITHUB_RUN_ID"), "attempt": os.getenv("GITHUB_RUN_ATTEMPT")}
+
+
+def commit_state(message):
+    if os.getenv("GITHUB_ACTIONS") != "true":
+        return
+    subprocess.run(["git", "add", "state"], check=True)
+    if subprocess.run(["git", "diff", "--cached", "--quiet"]).returncode == 0:
+        return
+    subprocess.run(["git", "commit", "-m", message], check=True)
+    subprocess.run(["git", "push", "origin", "HEAD:main"], check=True)
+
+
+def save(item, checkpoint=True):
     path = STATE / (item["id"] + ".json")
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(item, indent=2) + "\n")
     tmp.replace(path)
-    if os.getenv("GITHUB_ACTIONS") == "true":
-        for args in (["add", str(path)], ["commit", "-m", "Queue " + item["id"]], ["push"]):
-            subprocess.run(["git", *args], check=True)
+    if checkpoint:
+        commit_state("Queue " + item["id"])
 
 
 def choose_song(history, page_history, rng):
@@ -50,14 +65,15 @@ def choose_song(history, page_history, rng):
     return min(others, key=lambda song: (total[song["id"]], local[song["id"]]))
 
 
-def studio(now):
+def studio(now, day=None):
+    day = day or now.date()
     history = records()
     for page, cfg in CONFIG.items():
-        if not cfg.get("enabled", True):
+        if not cfg.get("enabled", True) or (page in shows.PAGES and not os.getenv(page.upper()+"_TOKEN")):
             continue
         for hour in cfg["hours"]:
-            due = datetime.fromisoformat(f"{now.date()}T{hour}").replace(tzinfo=ZONE)
-            key = f"{now.date()}-{page}-{hour.replace(':','')}"
+            due = datetime.fromisoformat(f"{day}T{hour}").replace(tzinfo=ZONE)
+            key = f"{day}-{page}-{hour.replace(':','')}"
             if due <= now or any(p["id"] == key for p in history):
                 continue
             prev = sorted((p for p in history if p["page"] == page),key=lambda x:x["due"])
@@ -76,7 +92,13 @@ def studio(now):
             style = rng.choice(styles) if rng.random()<.2 else rng.choices(styles,weights)[0]
             seed = rng.randrange(1_000_000_000)
             subject = str(seed%9) if page=="curves" else str(seed)
-            if page=="cards":
+            if page in shows.PAGES:
+                concept = shows.treatment(page, seed, prev)
+                if concept is None:
+                    print(f"@{cfg['handle']}: no unused approved story or fact available for {hour}")
+                    continue
+                subject, copy, caption = concept
+            elif page=="cards":
                 used = {p["copy"] for p in prev}
                 choices = [i for i,c in enumerate(CARDS) if " ".join(c[1:]) not in used]
                 if not choices:
@@ -102,11 +124,15 @@ def studio(now):
                 caption = ("One line finds its way home.\n#GenerativeArt" if page=="curves" else
                            "Thirty bars. Watch the smallest find its place.\n#SortingAlgorithm")
             song = choose_song(history, prev, rng)
-            caption += "\n♫ "+song["title"]+" — "+song["artist"]
-            item = dict(song_id=song["id"],id=key,page=page,seed=seed,style=style,subject=subject,copy=copy,
+            if page == "illusion":
+                caption = ("Which line is longer?", "Which dot is bigger?", "Which square is lighter?")[int(subject)] + " Watch the reveal. #OpticalIllusion #VisualPerception"
+            if page not in shows.PAGES and page != "illusion":
+                caption += "\n♫ "+song["title"]+" — "+song["artist"]
+            item = dict(song_id=None if page in shows.STORIES else song["id"],id=key,page=page,seed=seed,style=style,subject=subject,copy=copy,
                         caption=caption,due=due.isoformat(),status="planned")
-            save(item)
+            save(item, checkpoint=False)
             history.append(item)
+    commit_state("Plan reel slots for " + str(day))
 
 
 def graph(item, method, endpoint, **params):
@@ -122,9 +148,9 @@ def graph(item, method, endpoint, **params):
 
 def verified_account(page):
     prefix = page.upper()
-    uid = os.environ[prefix + "_ID"]
+    uid = CONFIG[page].get("instagram_id") or os.environ[prefix + "_ID"]
     account = graph({"page": page}, "GET", uid, fields="username")
-    names = (CONFIG[page]["handle"], os.environ[prefix + "_USERNAME"])
+    names = (CONFIG[page]["handle"], os.environ.get(prefix + "_USERNAME") or CONFIG[page]["handle"])
     if any(account["username"].casefold() != name.casefold() for name in names):
         raise ValueError("Instagram username differs from the configured account")
     return uid
@@ -160,20 +186,23 @@ def process(item, mode, now):
     if status not in ("published","publishing") and item["style"] in CONFIG[page]["retired_styles"]:
         item["status"]="retired"
         return save(item)
-    if status in ("planned","ready","container") and now-due>timedelta(hours=2):
+    if status in ("planned","ready","container") and due.date()<now.date():
         item["status"]="expired"
         return save(item)
-    if mode=="render" and status=="planned":
+    if mode=="render" and status=="planned" and due <= now + timedelta(hours=8):
         uid = verified_account(page) if not os.getenv("VIDEO_BUCKET") else None
         with tempfile.TemporaryDirectory() as d:
             path = Path(d)/"clip.mp4"
             if page=="cards" and " ".join(CARDS[item["seed"]][1:])!=item["copy"]:
                 raise ValueError("Append to the card bank without reordering existing lines.")
-            track = next(s for s in CATALOG if s["id"]==item.get("song_id","dead-signal"))
-            if page in NAMES:
+            track = None if page in shows.STORIES else next(s for s in CATALOG if s["id"]==item.get("song_id","dead-signal"))
+            if page in shows.PAGES:
+                shows.produce(item, path, track)
+            elif page in NAMES:
                 video(page,item["seed"],item["style"],path,track)
             else:
                 render(page,item["seed"],item["style"],path,track)
+            shows.check_export(page, path)
             if uid is not None:
                 return upload_direct(item, path, uid)
             import boto3
@@ -187,6 +216,16 @@ def process(item, mode, now):
         if status=="publishing":
             item["status"]="review"
             return save(item)
+        published = [p for p in records() if p.get("published")]
+        stamps = [(p["page"], datetime.fromisoformat(p["published"]).astimezone(ZONE))
+                  for p in published]
+        instant = datetime.now(ZONE)
+        if sum(account == page and stamp.date() == instant.date()
+               for account, stamp in stamps) >= 3:
+            return
+        if any(instant - stamp < timedelta(minutes=150 if account == page else 30)
+               for account, stamp in stamps):
+            return
         if status=="ready":
             cid = graph(item,"POST",uid+"/media",media_type="REELS",video_url=item["url"],
                         caption=item["caption"])["id"]
@@ -198,10 +237,11 @@ def process(item, mode, now):
             return save(item)
         if state!="FINISHED":
             return
+        item["publish_attempt"]=record_run()
         item["status"]="publishing"
         save(item)  # Durable checkpoint before an externally visible action.
         media = graph(item,"POST",uid+"/media_publish",creation_id=item["container"])
-        item.update(status="published",media=media["id"],published=now.isoformat())
+        item.update(status="published",media=media["id"],published_by=record_run(),published=datetime.now(ZONE).isoformat())
         save(item)
     if mode=="metrics" and status=="published" and "metrics" not in item:
         if now-datetime.fromisoformat(item["published"]) < timedelta(hours=48):
@@ -224,7 +264,7 @@ def process(item, mode, now):
 
 if __name__=="__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode",choices=["studio","render","publish","metrics","topup","all","verify"])
+    parser.add_argument("mode",choices=["studio","render","publish","metrics","topup","all","verify","tick"])
     mode = parser.parse_args().mode
     if mode == "verify":
         for page, cfg in CONFIG.items():
@@ -233,15 +273,42 @@ if __name__=="__main__":
                 print("Verified @" + cfg["handle"])
         raise SystemExit(0)
     now = datetime.now(ZONE)
-    if mode in ("studio","topup","all"):
+    if mode == "tick":
+        for page in shows.PAGES:
+            if CONFIG.get(page, {}).get("enabled") and not os.getenv(page.upper()+"_TOKEN"):
+                print(f"::warning::@{CONFIG[page]['handle']} has no configured publishing credential")
+    if mode in ("studio","topup","all","tick"):
         studio(now)
-    modes = ["render","publish","metrics"] if mode=="all" else ["render"] if mode=="topup" else [mode]
+        if mode == "tick":
+            studio(now, now.date() + timedelta(days=1))
+    modes = {"tick":["publish","render","publish","metrics"], "all":["render","publish","metrics"],
+             "topup":["render"]}.get(mode,[mode])
     failures = []
+    attempted = set()
+    print("Reel network", record_run(), mode, now.isoformat(), flush=True)
     for phase in modes:
-        for item in records():
+        items = sorted(records(), key=lambda i:i["due"])
+        for item in items:
+            # Retrying an uncertain post in the same run is never safe.
+            key = (phase,item["id"],item["status"])
+            if key in attempted:
+                continue
+            attempted.add(key)
             try:
-                process(item,phase,now)
-            except (requests.RequestException,KeyError,ValueError,OSError) as exc:
-                failures.append((item["id"],phase,type(exc).__name__))
+                process(item,phase,datetime.now(ZONE))
+            except (requests.RequestException,KeyError,ValueError,OSError,RuntimeError) as exc:
+                response = getattr(exc, "response", None)
+                code = response.status_code if response is not None else None
+                failures.append((item["id"], phase, type(exc).__name__, code))
+    current = records()
+    summary = [f"Event {record_run()['event']} | Phase {mode} | New York {now.isoformat()}",
+               f"Queue {dict(Counter(i['status'] for i in current))}"]
+    summary.extend(f"Published {i['id']} | media {i['media']}" for i in current
+                   if i.get("published_by") == record_run() and i.get("media"))
+    summary.extend(str(f) for f in failures)
+    print("\n".join(summary))
+    if os.getenv("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as report:
+            report.write("\n\n".join(summary)+"\n")
     if failures:
-        raise SystemExit(str(failures))
+        raise SystemExit(1)

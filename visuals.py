@@ -267,8 +267,6 @@ def frame(page,seed,style,track,t,levels):
             else:rows[-1]=trial
         if dark:d.rounded_rectangle((29,723,510,815),radius=15,fill="#193535")
         for i,line in enumerate(rows):label(d,(45,743+34*i),line,29,"#f4f5ed",bold=True)
-    label(d,(44,851),track["artist"].upper()+"   /   "+track["title"].upper(),13,
-          "#173e40" if page=="town" else "#d0d9df",bold=True)
     return img
 
 

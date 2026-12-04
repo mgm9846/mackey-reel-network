@@ -1,5 +1,8 @@
 name: Reel network
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/network.yml']
   workflow_dispatch:
     inputs:
       phase:
@@ -7,7 +10,7 @@ on:
         options: [verify, all, studio, render, topup, publish, metrics]
         default: verify
   schedule:
-    - cron: '2,17,32,47 * * * *'
+    - cron: '3,18,33,48 * * * *'
 permissions:
   contents: write
 concurrency:
@@ -24,7 +27,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install pillow boto3 requests numpy
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: pip install -r requirements.txt
       - name: Run due jobs in New York time
         env:
           PHASE: ${{ inputs.phase }}
@@ -59,6 +64,11 @@ jobs:
           TOWN_ID: ${{ vars.TOWN_ID }}
           TOWN_USERNAME: ${{ vars.TOWN_USERNAME }}
           TOWN_TOKEN: ${{ secrets.TOWN_TOKEN }}
+          TOWNFILES_TOKEN: ${{ secrets.TOWNFILES_TOKEN }}
+          PLOTS_TOKEN: ${{ secrets.PLOTS_TOKEN }}
+          TRANSMISSIONS_TOKEN: ${{ secrets.TRANSMISSIONS_TOKEN }}
+          COORDINATES_TOKEN: ${{ secrets.COORDINATES_TOKEN }}
+          OASIS_TOKEN: ${{ secrets.OASIS_TOKEN }}
           ILLUSION_ID: ${{ vars.ILLUSION_ID }}
           ILLUSION_USERNAME: ${{ vars.ILLUSION_USERNAME }}
           ILLUSION_TOKEN: ${{ secrets.ILLUSION_TOKEN }}
@@ -66,19 +76,12 @@ jobs:
           set -eu
           git config user.name "Reel scheduler"
           git config user.email "reel-scheduler@users.noreply.github.com"
-          run_phase() {
-            case "$1" in render|topup|all)
-              command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
-            esac
-            python engine.py "$1"
-          }
-          if [ -n "$PHASE" ]; then run_phase "$PHASE"; exit; fi
-          hour=$(TZ=America/New_York date +%H)
-          minute=$(TZ=America/New_York date +%M)
-          case "$hour" in
-            01) if [ "$minute" -ge 45 ]; then run_phase studio; fi ;;
-            03) if [ "$minute" -ge 30 ]; then run_phase render; fi ;;
-            04|10|16) run_phase topup ;;
-            02) run_phase metrics ;;
+          phase="${PHASE:-tick}"
+          echo "event=$GITHUB_EVENT_NAME phase=$phase run=$GITHUB_RUN_ID"
+          case "$phase" in tick|render|topup|all)
+            command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
+            if [ -n "$TOWNFILES_TOKEN$PLOTS_TOKEN" ] && ! command -v espeak-ng >/dev/null; then
+              sudo apt-get update -qq && sudo apt-get install -y espeak-ng
+            fi ;;
           esac
-          run_phase publish
+          python engine.py "$phase"
