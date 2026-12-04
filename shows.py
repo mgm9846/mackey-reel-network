@@ -36,6 +36,16 @@ STORIES = {
             "I went back downstairs without opening another door. The clerk asked whether I wanted to keep the years I had visited.",
             "I gave her the key. She handed me the lunch box. Inside was a sandwich cut exactly the way my mother used to cut it, still warm."])
     ]}
+STORIES["townfiles"].append(("The stamp drawer", [
+    "June came to unlock the library and found the brass date stamp waiting on the steps. The handle was warm. Inside, every drawer was open except the one she had left unlocked.",
+    "She tugged it free. It held a tiny glass streetlight and a bus ticket punched for a stop Bellwether had paved over before she was born.",
+    "Outside, the bus shelter went dark. In the drawer, a passenger stood beneath the little lamp, tapping the glass.",
+    "June slid the ticket under the drawer. A bell rang in the wall. When she looked down, the passenger was gone. Someone had left exact change."]))
+STORIES["plots"].append(("The rehearsal room", [
+    "I recorded ten seconds of silence in a rehearsal room. When I played it back, someone counted me in.",
+    "I clapped on four. On the recording, a second pair of hands clapped a beat ahead. I stopped the tape. The hands kept going.",
+    "I unplugged the recorder and followed the sound into the hall. Behind the next door, a woman sat with headphones, editing a waveform that looked exactly like my footsteps.",
+    "She lifted one finger to her lips and cut a little gap into the track. For ten seconds I could hear nothing. Then I heard myself count her in."]))
 FACTS = [
     ("The star sits off-center", "An elliptical orbit has two foci. The star occupies one.", "https://science.nasa.gov/solar-system/orbits-and-keplers-laws/"),
     ("Watch the planet accelerate", "A planet moves faster when its orbit carries it closer to its star.", "https://science.nasa.gov/learn/basics-of-space-flight/chapter3-3/"),

@@ -64,6 +64,7 @@ jobs:
           TOWN_ID: ${{ vars.TOWN_ID }}
           TOWN_USERNAME: ${{ vars.TOWN_USERNAME }}
           TOWN_TOKEN: ${{ secrets.TOWN_TOKEN }}
+          NETWORK_PUBLISH_TOKEN: ${{ secrets.NETWORK_PUBLISH_TOKEN }}
           TOWNFILES_TOKEN: ${{ secrets.TOWNFILES_TOKEN }}
           PLOTS_TOKEN: ${{ secrets.PLOTS_TOKEN }}
           TRANSMISSIONS_TOKEN: ${{ secrets.TRANSMISSIONS_TOKEN }}
@@ -80,7 +81,7 @@ jobs:
           echo "event=$GITHUB_EVENT_NAME phase=$phase run=$GITHUB_RUN_ID"
           case "$phase" in tick|render|topup|all)
             command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
-            if [ -n "$TOWNFILES_TOKEN$PLOTS_TOKEN" ] && ! command -v espeak-ng >/dev/null; then
+            if [ -n "$TOWNFILES_TOKEN$PLOTS_TOKEN$NETWORK_PUBLISH_TOKEN" ] && ! command -v espeak-ng >/dev/null; then
               sudo apt-get update -qq && sudo apt-get install -y espeak-ng
             fi ;;
           esac

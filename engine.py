@@ -65,11 +65,18 @@ def choose_song(history, page_history, rng):
     return min(others, key=lambda song: (total[song["id"]], local[song["id"]]))
 
 
+def credential(page):
+    token = os.getenv(page.upper() + "_TOKEN")
+    if not token and page in shows.PAGES:
+        token = os.getenv("NETWORK_PUBLISH_TOKEN")
+    return token
+
+
 def studio(now, day=None):
     day = day or now.date()
     history = records()
     for page, cfg in CONFIG.items():
-        if not cfg.get("enabled", True) or (page in shows.PAGES and not os.getenv(page.upper()+"_TOKEN")):
+        if not cfg.get("enabled", True) or (page in shows.PAGES and not credential(page)):
             continue
         for hour in cfg["hours"]:
             due = datetime.fromisoformat(f"{day}T{hour}").replace(tzinfo=ZONE)
@@ -136,9 +143,10 @@ def studio(now, day=None):
 
 
 def graph(item, method, endpoint, **params):
-    key = item["page"].upper()
     base = "https://graph.facebook.com/" + os.environ["GRAPH_VERSION"]
-    token = os.environ[key+"_TOKEN"]
+    token = credential(item["page"])
+    if not token:
+        raise ValueError("Publishing credential unavailable")
     resp = requests.request(method, base+"/"+endpoint, timeout=40,
                             headers={"Authorization":"Bearer "+token},
                             **({"params":params} if method=="GET" else {"data":params}))
@@ -163,7 +171,7 @@ def upload_direct(item, path, uid):
     endpoint = container["uri"]
     if not endpoint.startswith("https://rupload.facebook.com/ig-api-upload/"):
         raise ValueError("Unexpected Meta upload destination")
-    headers = {"Authorization": "OAuth " + os.environ[page.upper() + "_TOKEN"],
+    headers = {"Authorization": "OAuth " + credential(page),
                "offset": "0", "file_size": str(path.stat().st_size)}
     with path.open("rb") as video_file:
         response = requests.post(endpoint, headers=headers, data=video_file,
@@ -181,6 +189,9 @@ def process(item, mode, now):
         return
     status = item["status"]
     due = datetime.fromisoformat(item["due"])
+    hold = STATE / "holds" / (page + ".json")
+    if hold.exists() and mode != "metrics":
+        return
     if status in ("retired","expired","review"):
         return
     if status not in ("published","publishing") and item["style"] in CONFIG[page]["retired_styles"]:
@@ -275,7 +286,7 @@ if __name__=="__main__":
     now = datetime.now(ZONE)
     if mode == "tick":
         for page in shows.PAGES:
-            if CONFIG.get(page, {}).get("enabled") and not os.getenv(page.upper()+"_TOKEN"):
+            if CONFIG.get(page, {}).get("enabled") and not credential(page):
                 print(f"::warning::@{CONFIG[page]['handle']} has no configured publishing credential")
     if mode in ("studio","topup","all","tick"):
         studio(now)
@@ -299,7 +310,22 @@ if __name__=="__main__":
             except (requests.RequestException,KeyError,ValueError,OSError,RuntimeError) as exc:
                 response = getattr(exc, "response", None)
                 code = response.status_code if response is not None else None
-                failures.append((item["id"], phase, type(exc).__name__, code))
+                meta = {}
+                if response is not None:
+                    try:
+                        meta = response.json().get("error", {})
+                    except (ValueError, AttributeError):
+                        pass
+                detail = (item["id"],phase,type(exc).__name__,code,meta.get("code"),meta.get("error_subcode"))
+                failures.append(detail)
+                if meta.get("code") == 190:
+                    print(f"::error::@{CONFIG[item['page']]['handle']} publishing credential expired or revoked")
+                if meta.get("code") == 368:
+                    hold = STATE / "holds" / (item["page"] + ".json")
+                    hold.parent.mkdir(exist_ok=True)
+                    hold.write_text(json.dumps({"item":item["id"], "reason":"Meta policy restriction",
+                                                "code":368, **record_run()})+"\n")
+                    commit_state("Pause restricted publisher " + item["page"])
     current = records()
     summary = [f"Event {record_run()['event']} | Phase {mode} | New York {now.isoformat()}",
                f"Queue {dict(Counter(i['status'] for i in current))}"]
