@@ -1,0 +1,25 @@
+name: Page tokens
+# Turns the one long-lived Facebook user token into never-expiring Page tokens (PAGE_TOKENS),
+# so no account's token runs out and nobody has to paste a new one. Weekly, and by hand after
+# a new account is linked to a Page. See scripts/page_tokens.py.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 9 * * 1'
+permissions:
+  contents: read
+jobs:
+  tokens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests
+      - run: python scripts/page_tokens.py
+        env:
+          GRAPH_VERSION: ${{ vars.GRAPH_VERSION }}
+          NETWORK_PUBLISH_TOKEN: ${{ secrets.NETWORK_PUBLISH_TOKEN }}
+          SECRETS_PAT: ${{ secrets.SECRETS_PAT }}
