@@ -15,7 +15,7 @@ import requests
 
 import shows
 from render import CARDS, render
-from visuals import NAMES, video
+from visuals import ILLUSION_CUES, NAMES, video
 
 CATALOG = json.loads(Path("music/catalog.json").read_text())
 
@@ -105,6 +105,13 @@ def studio(now, day=None):
                     print(f"@{cfg['handle']}: no unused approved story or fact available for {hour}")
                     continue
                 subject, copy, caption = concept
+            elif page == "illusion":
+                last_used = {int(post["subject"]): post["due"] for post in prev}
+                family = min(range(len(ILLUSION_CUES)),key=lambda index:last_used.get(index,""))
+                while (seed % 193) % len(ILLUSION_CUES) != family:
+                    seed += 1
+                subject, copy = str(family), ""
+                caption = ILLUSION_CUES[family][0] + " Watch the reveal. #OpticalIllusion #VisualPerception"
             elif page=="cards":
                 used = {p["copy"] for p in prev}
                 choices = [i for i,c in enumerate(CARDS) if " ".join(c[1:]) not in used]
@@ -131,10 +138,6 @@ def studio(now, day=None):
                 caption = ("One line finds its way home.\n#GenerativeArt" if page=="curves" else
                            "Thirty bars. Watch the smallest find its place.\n#SortingAlgorithm")
             song = choose_song(history, prev, rng)
-            if page == "illusion":
-                caption = ("Which line is longer?", "Which dot is bigger?", "Which square is lighter?")[int(subject)] + " Watch the reveal. #OpticalIllusion #VisualPerception"
-            if page not in shows.PAGES and page != "illusion":
-                caption += "\n♫ "+song["title"]+" — "+song["artist"]
             item = dict(song_id=None if page in shows.STORIES else song["id"],id=key,page=page,seed=seed,style=style,subject=subject,copy=copy,
                         caption=caption,due=due.isoformat(),status="planned")
             save(item, checkpoint=False)

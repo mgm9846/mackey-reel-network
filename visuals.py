@@ -204,10 +204,51 @@ def town(img,d,t,a,p,rng,variant):
     return img
 
 
+ILLUSION_CUES = [
+    ("Which line looks longer?", "Look between the tips.", "The endpoints line up."),
+    ("Which orange dot looks bigger?", "Watch the surrounding circles.", "The center dots match."),
+    ("Which center square is lighter?", "Ignore the background.", "One shade of gray across both."),
+    ("Are the lanes tilted?", "Follow one row across.", "Every row is horizontal."),
+    ("Which rail is longer?", "Watch the tracks disappear.", "Both rails have the same length."),
+    ("Where is the circle?", "Follow one bead at a time.", "Each bead moves on a straight line."),
+]
+
+
 def illusion(img,d,t,a,p,rng,variant):
     d.rectangle((0,0,540,960),fill="#152c36")
     radius=22+variant%4; ease=min(1,max(0,(t-7)/2)); ease=ease*ease*(3-2*ease)
-    if variant%3==0:
+    family = variant % len(ILLUSION_CUES)
+    if family == 3:
+        width = 42 + variant % 9
+        for row in range(7):
+            top = 290 + row*38
+            offset = (row%2)*width*.53*(1-ease) + 10*S(t*.75)
+            for col in range(-2,16):
+                x = col*width + offset
+                d.rectangle((x,top,x+width,top+36),fill=("#ecdfca" if col%2 else "#192c39"))
+            d.line((0,top+37,540,top+37), fill=("#f9ab48" if ease>.7 else "#949895"),width=2)
+        return img
+    if family == 4:
+        for sign in (-1,1):
+            d.line((270+sign*34,253,270+sign*228,665),fill=tint(p[0],1-ease),width=5)
+        for j in range(12):
+            depth=((j+t*.3)%12)/12
+            y=253+412*depth**1.6
+            w=34+194*depth**1.6
+            d.line((270-w,y,270+w,y),fill=tint(p[0],.6*(1-ease)),width=2)
+        for y in (365+80*ease,525-80*ease):
+            d.line((195,y,345,y),fill=p[2],width=9)
+        return img
+    if family == 5:
+        for j in range(10):
+            angle=PI*j/10
+            dx,dy=180*C(angle),180*S(angle)
+            if ease>.05:
+                d.line((270-dx,455-dy,270+dx,455+dy),fill=tint(p[0],ease*.55),width=2)
+            position=C(t*.95-angle)
+            ellipse(d,270+dx*position,455+dy*position,7,7,p[2] if j==0 else p[0])
+        return img
+    if family==0:
         for side in [0,1]:
             y=350+side*165+(82 if not side else -83)*ease
             length=160; left=190; right=left+length
@@ -216,7 +257,7 @@ def illusion(img,d,t,a,p,rng,variant):
                 arm=sign*(1 if side else -1)*28*(1-ease)
                 d.line([(x+arm,y-25*(1-ease)),(x,y),(x+arm,y+25*(1-ease))],fill=p[0],width=4)
         return img
-    if variant%3==2:
+    if family==2:
         for side in [0,1]:
             x=145+side*250
             shade=int((48 if side==0 else 218)*(1-ease)+123*ease)
@@ -252,13 +293,10 @@ def frame(page,seed,style,track,t,levels):
         label(d,(42,114),NAMES[page].upper(),14,"#e7ebff",bold=True)
     else:
         dark=page=="town"; ink="#163e3f" if dark else "#e5e9ed"
-        label(d,(44,117),NAMES[page].upper(),17,ink,bold=True)
-        d.line((44,151,496,151),fill=ink,width=1)
-        cues=STORIES[variant%3] if page=="town" else CUES[page]
-        if page=="illusion" and variant%3==0:
-            cues=["Which line looks longer?","Look between the tips.","The endpoints line up."]
-        elif page=="illusion" and variant%3==2:
-            cues=["Which center square is lighter?","Ignore the background.","One shade of gray, all the way across."]
+        if page != "illusion":
+            label(d,(44,117),NAMES[page].upper(),17,ink,bold=True)
+            d.line((44,151,496,151),fill=ink,width=1)
+        cues = ILLUSION_CUES[variant % len(ILLUSION_CUES)] if page=="illusion" else (STORIES[variant%3] if page=="town" else CUES[page])
         section=0 if t<3.8 else 1 if t<7.1 else 2
         text=cues[section]; words=text.split(); rows=[""]
         for word in words:

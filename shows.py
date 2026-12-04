@@ -210,7 +210,7 @@ def produce(item,path,track):
     cmd=[FF,"-v","error","-y","-f","rawvideo","-pix_fmt","rgb24","-s","540x960","-r",str(fps),"-i","-"]
     if bands is not None:
         cmd+=["-stream_loop","-1"]
-    cmd+=["-i",str(audio),"-map","0:v","-map","1:a","-t",str(duration),"-vf","scale=1080:1920:flags=lanczos",
+    cmd+=["-i",str(audio),"-map","0:v","-map","1:a","-map_metadata","-1","-map_chapters","-1","-t",str(duration),"-vf","scale=1080:1920:flags=lanczos",
           "-c:v","libx264","-preset","veryfast","-crf","19","-pix_fmt","yuv420p","-c:a","aac","-b:a","192k","-movflags","+faststart",str(path)]
     with subprocess.Popen(cmd,stdin=subprocess.PIPE) as proc:
         for i in range(math.ceil(duration*fps)):
