@@ -14,6 +14,13 @@ The editorial rule is one action someone can picture, followed by the detail tha
 6. After about two weeks review skips, watch time and views per page. Metrics are sampled on the first nightly check at least 48 hours after publication. Missing skip rate stays missing. Palette selection favors stronger average watch time, shrunk toward the page average, with 20% random exploration. Compare after 8–10 examples per style. Look at the clips themselves before retiring a palette. A stored record has the caption, URL, subject, seed, palette, timestamps and metrics.
 7. The included bank has 42 original cards, enough for the first two weeks at three per day. Append new topic|setup|payoff rows before it runs out. Published lines are never automatically recycled. Edit neither row order nor existing copy while renders are pending. The other two pages use seeded generative sorting and polar-curve animations. Each uses the same music excerpt. To change music replace the 12-second music file and update credits and the reveal onset together.
 
+## Hands-off operation (2026-12-04)
+
+- **Clock:** an outside timer dispatches `phase=tick` every 5 minutes (`clock/README.md`). GitHub's cron is a backup only.
+- **Tokens:** set one long-lived Facebook user token as `NETWORK_PUBLISH_TOKEN` and a `SECRETS_PAT`; `tokens.yml` mints never-expiring Page tokens (`PAGE_TOKENS`) for every linked account. Per-account `<PAGE>_TOKEN` secrets still override.
+- **Errors:** failed runs now print Meta's own error message and code for each account; `verify` checks every enabled account instead of stopping at the first.
+- **Agents:** see `CLAUDE.md`; agents dispatch runs and read logs with `gh` themselves.
+
 ## Local preview
 
 Install Python 3, Pillow, requests and FFmpeg (H.264 support). On Linux install fonts-dejavu-core. On macOS set CARD_FONT to a bold TrueType font path. Run from this folder:
