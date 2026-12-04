@@ -8,6 +8,11 @@
   "copy": "",
   "caption": "Make your guess before the reveal.\n\u266b Dead Signal \u2014 Mackey",
   "due": "2026-12-03T20:15:00-05:00",
-  "status": "container",
-  "container": "18081016646453962"
+  "status": "publishing",
+  "container": "18081016646453962",
+  "publish_attempt": {
+    "event": "push",
+    "run_id": "47259879557",
+    "attempt": "1"
+  }
 }
