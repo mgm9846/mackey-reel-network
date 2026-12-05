@@ -11,5 +11,11 @@
   "status": "published",
   "container": "18081016532453962",
   "media": "18062620829559454",
-  "published": "2026-12-03T12:31:38.843563-05:00"
+  "published": "2026-12-03T12:31:38.843563-05:00",
+  "metrics": {
+    "views": 139,
+    "ig_reels_avg_watch_time": 5802,
+    "reels_skip_rate": 41.7
+  },
+  "measured": "2026-12-05T16:53:28.105532-05:00"
 }
