@@ -8,11 +8,18 @@
   "copy": "",
   "caption": "Which line looks longer? Watch the reveal. #OpticalIllusion #VisualPerception",
   "due": "2026-12-05T16:15:00-05:00",
-  "status": "publishing",
+  "status": "published",
   "container": "18081377198453962",
   "publish_attempt": {
     "event": "schedule",
     "run_id": "47596471044",
     "attempt": "1"
-  }
+  },
+  "media": "18121633328086313",
+  "published_by": {
+    "event": "schedule",
+    "run_id": "47596471044",
+    "attempt": "1"
+  },
+  "published": "2026-12-05T21:07:04.764942-05:00"
 }
