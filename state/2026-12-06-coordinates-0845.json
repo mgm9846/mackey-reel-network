@@ -11,11 +11,18 @@
   ],
   "caption": "Watch the planet accelerate. A planet moves faster when its orbit carries it closer to its star. Source: NASA https://science.nasa.gov/learn/basics-of-space-flight/chapter3-3/ #OrbitalMechanics",
   "due": "2026-12-06T08:45:00-05:00",
-  "status": "publishing",
+  "status": "published",
   "container": "17912837682355622",
   "publish_attempt": {
     "event": "schedule",
     "run_id": "47687623991",
     "attempt": "1"
-  }
+  },
+  "media": "18119744960126733",
+  "published_by": {
+    "event": "schedule",
+    "run_id": "47687623991",
+    "attempt": "1"
+  },
+  "published": "2026-12-06T13:50:22.192683-05:00"
 }
