@@ -23,5 +23,11 @@
     "run_id": "47726177550",
     "attempt": "1"
   },
-  "published": "2026-12-06T20:02:02.058236-05:00"
+  "published": "2026-12-06T20:02:02.058236-05:00",
+  "metrics": {
+    "views": 45,
+    "ig_reels_avg_watch_time": 3778,
+    "reels_skip_rate": 79.5
+  },
+  "measured": "2026-12-09T00:07:07.322843-05:00"
 }
