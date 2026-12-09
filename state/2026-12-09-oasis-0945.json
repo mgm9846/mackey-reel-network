@@ -10,6 +10,11 @@
   ],
   "caption": "Standing wave garden. Study 37c0bb4f follows the low end. #GenerativeArt #AudioReactive",
   "due": "2026-12-09T09:45:00-05:00",
-  "status": "container",
-  "container": "18119434583151010"
+  "status": "publishing",
+  "container": "18119434583151010",
+  "publish_attempt": {
+    "event": "schedule",
+    "run_id": "48380223776",
+    "attempt": "1"
+  }
 }
