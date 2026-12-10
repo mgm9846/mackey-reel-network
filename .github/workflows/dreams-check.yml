@@ -18,7 +18,15 @@ jobs:
           set -eu
           curl --silent --show-error --fail --max-time 120 -o "$RUNNER_TEMP/result.json" -H "Authorization: Bearer $CF_TOKEN" -H 'Content-Type: application/json' --data '{"prompt":"A quiet lakeside arcade at blue hour, cinematic photograph","steps":4}' "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/ai/run/@cf/black-forest-labs/flux-1-schnell"
           jq -er '.result.image' "$RUNNER_TEMP/result.json" | base64 --decode > "$RUNNER_TEMP/source.jpg"
-          identify "$RUNNER_TEMP/source.jpg" >/dev/null
+          python3 -m venv "$RUNNER_TEMP/image-check"
+          "$RUNNER_TEMP/image-check/bin/pip" install --quiet Pillow
+          "$RUNNER_TEMP/image-check/bin/python" - "$RUNNER_TEMP/source.jpg" <<'PY'
+          import sys
+          from PIL import Image
+          with Image.open(sys.argv[1]) as image:
+              image.load()
+              print(f"Decoded {image.format} image at {image.width} x {image.height}")
+          PY
   instagram:
     runs-on: ubuntu-latest
     timeout-minutes: 3
