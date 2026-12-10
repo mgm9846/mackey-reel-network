@@ -1,0 +1,37 @@
+name: Dreams connection checks
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/dreams-check.yml']
+  workflow_dispatch:
+permissions: {}
+jobs:
+  cloudflare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Generate and decode one source image
+        env:
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -eu
+          curl --silent --show-error --fail --max-time 120 -o "$RUNNER_TEMP/result.json" -H "Authorization: Bearer $CF_TOKEN" -H 'Content-Type: application/json' --data '{"prompt":"A quiet lakeside arcade at blue hour, cinematic photograph","steps":4}' "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/ai/run/@cf/black-forest-labs/flux-1-schnell"
+          jq -er '.result.image' "$RUNNER_TEMP/result.json" | base64 --decode > "$RUNNER_TEMP/source.jpg"
+          identify "$RUNNER_TEMP/source.jpg" >/dev/null
+  instagram:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify the renamed Instagram account and publishing quota
+        env:
+          IG_ID: ${{ vars.ILLUSION_ID }}
+          IG_TOKEN: ${{ secrets.ILLUSION_TOKEN || secrets.NETWORK_PUBLISH_TOKEN }}
+          GRAPH_VERSION: ${{ vars.GRAPH_VERSION }}
+        run: |
+          set -eu
+          test -n "$IG_ID" && test -n "$GRAPH_VERSION" && test -n "$IG_TOKEN" || { echo 'Missing Meta configuration'; exit 1; }
+          api="https://graph.facebook.com/$GRAPH_VERSION/$IG_ID"
+          get() { curl --silent --show-error --fail --max-time 40 -H "Authorization: Bearer $IG_TOKEN" "$1"; }
+          get "$api?fields=id,username" | jq -e --arg id "$IG_ID" '.id == $id and .username == "dreams_from_another_life"'
+          get "$api/content_publishing_limit?fields=quota_usage" | jq -e '.data[0].quota_usage | type == "number"'
