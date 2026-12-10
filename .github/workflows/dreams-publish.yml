@@ -1,0 +1,49 @@
+name: Dreams reel scheduler
+on:
+  schedule:
+    - cron: '0,15,30,45 0-5,13-18,22-23 * * *'
+  workflow_dispatch:
+    inputs:
+      approved_release:
+        description: Draft release tag for the approved test reel
+        required: true
+        type: string
+  push:
+    paths: ['dreams_publish.py', '.github/workflows/dreams-publish.yml']
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: dreams-single-account
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m py_compile dreams_publish.py
+  publish:
+    if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && vars.DREAMS_ENABLED == 'true'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      IG_ID: ${{ vars.ILLUSION_ID }}
+      GRAPH_VERSION: ${{ vars.GRAPH_VERSION }}
+      IG_TOKEN: ${{ secrets.ILLUSION_TOKEN || secrets.NETWORK_PUBLISH_TOKEN }}
+      TEST_REEL: ${{ inputs.approved_release }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Prepare media validation and durable checkpoints
+        run: |
+          command -v ffprobe >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
+          python3 -c 'import requests' || python3 -m pip install requests
+          git config user.name 'Dreams reel scheduler'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+      - run: python3 dreams_publish.py
