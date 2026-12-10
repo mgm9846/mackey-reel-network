@@ -1,0 +1,110 @@
+name: Dreams Buffer queue
+on:
+  schedule:
+    - cron: '7 2,8,14,20 * * *'
+  push:
+    branches: [main]
+    paths: ['.github/workflows/dreams-buffer.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dreams-buffer-queue
+  cancel-in-progress: false
+jobs:
+  queue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.ref_name == github.event.repository.default_branch && github.event.repository.private == false
+    permissions:
+      contents: write
+    env:
+      BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+      GH_TOKEN: ${{ github.token }}
+      ENABLED: ${{ vars.DREAMS_BUFFER_ENABLED }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Check free queue and schedule a validated reel
+        shell: python
+        run: |
+          import base64, datetime as dt, hashlib, json, os, pathlib, subprocess, tempfile, urllib.request
+          from zoneinfo import ZoneInfo
+          org = '6b1ad4e16e68f6ee03b3774a'
+          channel = '6b1ad5295ead0a865d8435ea'
+          token = os.environ['BUFFER_API_KEY']
+          if not token:
+              raise SystemExit('Missing repository secret BUFFER_API_KEY')
+          auth = {'Authorization': 'Bearer ' + token}
+          def api(query, variables=None):
+              body = json.dumps({'query':query,'variables':variables or {}}).encode()
+              req = urllib.request.Request('https://api.buffer.com',body,{**auth,'Content-Type':'application/json'})
+              with urllib.request.urlopen(req,timeout=45) as response:
+                  result = json.load(response)
+              if result.get('errors'):
+                  raise RuntimeError('Buffer rejected GraphQL request: '+result['errors'][0]['message'][:160])
+              return result['data']
+          query = '''{channels(input:{organizationId:"ORG"}){id name service} posts(first:10,input:{organizationId:"ORG",filter:{status:[scheduled],channelIds:["CHAN"]}}){edges{node{id dueAt text}}}}'''.replace('ORG',org).replace('CHAN',channel)
+          data = api(query)
+          if not any(c['id']==channel and c['name']=='dreams_from_another_life' and c['service']=='instagram' for c in data['channels']):
+              raise RuntimeError('Unexpected Buffer destination')
+          queued = [edge['node'] for edge in data['posts']['edges']]
+          print(f'Verified Dreams channel. Scheduled posts: {len(queued)} / target 8')
+          if len(queued)>=8 or os.environ['ENABLED']!='true':
+              raise SystemExit(0)
+          def command(*args):
+              return subprocess.check_output(args,text=True).strip()
+          directory = pathlib.Path('dreams/buffer-receipts')
+          receipts = [json.loads(p.read_text()) for p in directory.glob('*.json')]
+          if any(r['status']=='submitting' for r in receipts):
+              raise RuntimeError('Outstanding submission requires reconciliation with Buffer before retry')
+          releases = json.loads(command('gh','api','--paginate','--slurp','repos/{owner}/{repo}/releases?per_page=100'))
+          eligible = [r for page in releases for r in page if r['draft'] and r['tag_name'].startswith('dreams-v6-approved-') and r['id'] not in {x['release'] for x in receipts}]
+          if not eligible:
+              print('No validated V6 reels ready.')
+              raise SystemExit(0)
+          release = min(eligible,key=lambda r:r['id'])
+          asset, = release['assets']
+          if not asset['name'].lower().endswith('.mp4') or not 0<asset['size']<=100*1024**2:
+              raise RuntimeError('Invalid approved MP4 asset')
+          caption = (release['body'] or '').strip()
+          if not 0<len(caption)<=2200 or caption in [r['caption'] for r in receipts]+[p['text'] for p in queued]:
+              raise RuntimeError('Missing or duplicate caption')
+          zone=ZoneInfo('America/New_York')
+          now=dt.datetime.now(zone)
+          occupied={dt.datetime.fromisoformat(p['dueAt'].replace('Z','+00:00')) for p in queued if p['dueAt']}
+          occupied.update(dt.datetime.fromisoformat(r['due']) for r in receipts)
+          slots=(dt.datetime.combine(now.date()+dt.timedelta(days=d),dt.time(h,m),zone) for d in range(8) for h,m in [(9,15),(12,45),(18,15),(22,45)])
+          due=next(slot for slot in slots if slot>now+dt.timedelta(minutes=20) and slot not in occupied).astimezone(dt.timezone.utc).isoformat()
+          with tempfile.TemporaryFile() as f:
+              subprocess.run(['gh','api','-H','Accept: application/octet-stream','repos/{owner}/{repo}/releases/assets/'+str(asset['id'])],stdout=f,check=True)
+              f.seek(0)
+              content=f.read()
+          digest=hashlib.sha256(content).hexdigest()
+          if digest in {r['sha256'] for r in receipts}:
+              raise RuntimeError('Repeated video')
+          def enc(value): return base64.b64encode(value.encode()).decode()
+          headers={**auth,'Tus-Resumable':'1.0.0','Upload-Length':str(len(content)),'Content-Type':'application/offset+octet-stream','Upload-Metadata':'filename '+enc('reel.mp4')+',organizationId '+enc(org)}
+          req=urllib.request.Request('https://uploads.buffer.com/uploads',content,headers)
+          with urllib.request.urlopen(req,timeout=180) as response:
+              uploaded=json.load(response)
+          video=uploaded.get('video') or {}
+          if uploaded.get('status')!='ready' or (video.get('width'),video.get('height'),video.get('durationMs'),video.get('frameRate'))!=(1080,1920,20000,30):
+              raise RuntimeError('Buffer could not verify the required video format')
+          record=dict(status='submitting',release=release['id'],asset=uploaded['id'],due=due,sha256=digest,caption=caption)
+          directory.mkdir(parents=True,exist_ok=True)
+          path=directory/(digest+'.json')
+          def checkpoint():
+              path.write_text(json.dumps(record,indent=2)+'\n')
+              command('git','add',str(path))
+              command('git','-c','user.name=Dreams queue','-c','user.email=github-actions[bot]@users.noreply.github.com','commit','-m','Buffer reel '+record['status'])
+              command('git','push','origin','HEAD:main')
+          checkpoint()
+          mutation='mutation($input:CreatePostInput!){createPost(input:$input){... on PostActionSuccess{post{id}} ... on MutationError{message}}}'
+          payload=dict(channelId=channel,text=caption,schedulingType='automatic',mode='customScheduled',dueAt=due,assets=[{'video':{'id':uploaded['id']}}],metadata={'instagram':{'type':'reel'}})
+          result=api(mutation,{'input':payload})['createPost']
+          if not result.get('post'):
+              raise RuntimeError('Buffer did not confirm scheduling')
+          record.update(status='scheduled',buffer_post_id=result['post']['id'])
+          checkpoint()
