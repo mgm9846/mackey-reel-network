@@ -1,0 +1,26 @@
+name: Page tokens
+# Optional for portfolios using Facebook user tokens and SECRETS_PAT.
+# The current system-user credential is managed separately.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 9 * * 1'
+
+permissions:
+  contents: read
+jobs:
+  tokens:
+    if: vars.PAGE_TOKEN_SYNC_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests
+      - run: python scripts/page_tokens.py
+        env:
+          GRAPH_VERSION: ${{ vars.GRAPH_VERSION }}
+          NETWORK_PUBLISH_TOKEN: ${{ secrets.NETWORK_PUBLISH_TOKEN }}
+          SECRETS_PAT: ${{ secrets.SECRETS_PAT }}

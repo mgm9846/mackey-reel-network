@@ -7,6 +7,7 @@ import os
 import random
 import subprocess
 import tempfile
+import time
 from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -41,7 +42,18 @@ def commit_state(message):
     if subprocess.run(["git", "diff", "--cached", "--quiet"]).returncode == 0:
         return
     subprocess.run(["git", "commit", "-m", message], check=True)
-    subprocess.run(["git", "push", "origin", "HEAD:main"], check=True)
+    # A plain push is refused whenever anything else reached main since checkout (a manual
+    # commit, another workflow). Rebase and try again; never carry on as if the record landed,
+    # because the "publishing" claim must be on main before Instagram is asked to publish.
+    for attempt in range(1, 9):
+        if subprocess.run(["git", "push", "origin", "HEAD:main"]).returncode == 0:
+            return
+        print(f"push refused, rebasing (attempt {attempt})", flush=True)
+        time.sleep(2 + attempt * 2)
+        if subprocess.run(["git", "pull", "--rebase", "origin", "main"]).returncode != 0:
+            subprocess.run(["git", "rebase", "--abort"])
+            break
+    raise RuntimeError("Could not push state commit: " + message)
 
 
 def save(item, checkpoint=True):
@@ -66,10 +78,16 @@ def choose_song(history, page_history, rng):
 
 
 def credential(page):
-    token = os.getenv(page.upper() + "_TOKEN")
-    if not token and page in shows.PAGES:
-        token = os.getenv("NETWORK_PUBLISH_TOKEN")
-    return token
+    # A per-page secret wins; otherwise one long-lived Facebook user token (or a Page token
+    # minted from it) covers every Instagram account linked to a Page it manages.
+    # PAGE_TOKENS (written by tokens.yml, {instagram id: Page token}) never expire, so they come first.
+    try:
+        minted = json.loads(os.getenv("PAGE_TOKENS") or "{}")
+    except ValueError:
+        minted = {}
+    uid = CONFIG.get(page, {}).get("instagram_id") or os.getenv(page.upper() + "_ID")
+    return (minted.get(str(uid)) or os.getenv(page.upper() + "_TOKEN")
+            or os.getenv("NETWORK_PUBLISH_TOKEN"))
 
 
 def studio(now, day=None):
@@ -145,15 +163,35 @@ def studio(now, day=None):
     commit_state("Plan reel slots for " + str(day))
 
 
+def graph_host(token):
+    # Instagram Login tokens (IGAA...) only work on graph.instagram.com; Facebook Login
+    # user and Page tokens (EAA...) only on graph.facebook.com. The wrong host answers 400/401.
+    return "https://graph.instagram.com" if token.startswith("IG") else "https://graph.facebook.com"
+
+
+def meta_error(resp):
+    try:
+        err = resp.json().get("error", {})
+    except (ValueError, AttributeError):
+        return ""
+    parts = [err.get("message"), err.get("type"), "code " + str(err.get("code")),
+             "subcode " + str(err.get("error_subcode")), "fbtrace " + str(err.get("fbtrace_id"))]
+    return " | ".join(str(x) for x in parts if x)
+
+
 def graph(item, method, endpoint, **params):
-    base = "https://graph.facebook.com/" + os.environ["GRAPH_VERSION"]
     token = credential(item["page"])
     if not token:
-        raise ValueError("Publishing credential unavailable")
+        raise ValueError(f"No publishing credential for {item['page']} "
+                         f"(set {item['page'].upper()}_TOKEN or NETWORK_PUBLISH_TOKEN)")
+    base = graph_host(token) + "/" + os.environ["GRAPH_VERSION"]
     resp = requests.request(method, base+"/"+endpoint, timeout=40,
                             headers={"Authorization":"Bearer "+token},
                             **({"params":params} if method=="GET" else {"data":params}))
-    resp.raise_for_status()
+    if not resp.ok:
+        # The URL never carries the token (it is in the header), so this is safe to log.
+        raise requests.HTTPError(f"{resp.status_code} {method} /{endpoint.split('?')[0]}: {meta_error(resp)}",
+                                 response=resp)
     return resp.json()
 
 
@@ -278,14 +316,38 @@ def process(item, mode, now):
 
 if __name__=="__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode",choices=["studio","render","publish","metrics","topup","all","verify","tick"])
+    parser.add_argument("mode",choices=["studio","render","publish","metrics","topup","all","verify","tick","pending"])
     mode = parser.parse_args().mode
     if mode == "verify":
+        bad = 0
         for page, cfg in CONFIG.items():
-            if cfg.get("enabled", True):
+            if not cfg.get("enabled", True):
+                continue
+            try:
                 verified_account(page)
                 print("Verified @" + cfg["handle"])
-        raise SystemExit(0)
+            except (requests.RequestException, KeyError, ValueError) as exc:
+                bad += 1
+                print(f"::error::@{cfg.get('handle', page)} ({page}): {type(exc).__name__}: {exc}")
+        raise SystemExit(1 if bad else 0)
+    if mode == "pending":
+        # Exit 0 when a render is coming up, so the workflow installs ffmpeg/espeak only then.
+        # Counts slots the tick's studio pass is about to plan, too.
+        instant = datetime.now(ZONE)
+        soon = instant + timedelta(hours=8)
+        known = {i["id"]: i for i in records()}
+        for page, cfg in CONFIG.items():
+            if not cfg.get("enabled", True):
+                continue
+            for day in (instant.date(), instant.date() + timedelta(days=1)):
+                for hour in cfg["hours"]:
+                    due = datetime.fromisoformat(f"{day}T{hour}").replace(tzinfo=ZONE)
+                    item = known.get(f"{day}-{page}-{hour.replace(':','')}")
+                    unplanned = item is None and instant < due <= soon
+                    overdue = item is not None and item["status"] == "planned" and due <= soon
+                    if unplanned or overdue:
+                        raise SystemExit(0)
+        raise SystemExit(1)
     now = datetime.now(ZONE)
     if mode == "tick":
         for page in shows.PAGES:
@@ -310,7 +372,7 @@ if __name__=="__main__":
             attempted.add(key)
             try:
                 process(item,phase,datetime.now(ZONE))
-            except (requests.RequestException,KeyError,ValueError,OSError,RuntimeError) as exc:
+            except (requests.RequestException,KeyError,ValueError,OSError,RuntimeError,subprocess.CalledProcessError) as exc:
                 response = getattr(exc, "response", None)
                 code = response.status_code if response is not None else None
                 meta = {}
@@ -319,7 +381,7 @@ if __name__=="__main__":
                         meta = response.json().get("error", {})
                     except (ValueError, AttributeError):
                         pass
-                detail = (item["id"],phase,type(exc).__name__,code,meta.get("code"),meta.get("error_subcode"))
+                detail = (item["id"],phase,type(exc).__name__,code,meta.get("code"),meta.get("error_subcode"),str(exc)[:300])
                 failures.append(detail)
                 if meta.get("code") == 190:
                     print(f"::error::@{CONFIG[item['page']]['handle']} publishing credential expired or revoked")
