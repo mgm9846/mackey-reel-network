@@ -14,6 +14,8 @@
  "id": "2030f5b87e49efbc",
  "made": "2026-12-29",
  "number": 4,
+ "post": "6b3384a07ea0379e2231f70d",
+ "promo": "after",
  "scenes": [
   "c42ef6e652a6daa9",
   "f869f5d2e8d65f14",
@@ -23,7 +25,7 @@
   "55d484074b9e5969"
  ],
  "slot": "2026-12-30-1515",
- "status": "claim",
+ "status": "scheduled",
  "topic": "2016 summer",
  "video": "2b89460727ac49ae41d93fc01d00488e0f6f8ea8ecc856c5a61e083c8d7c72bc",
  "words": [
