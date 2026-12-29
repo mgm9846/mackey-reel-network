@@ -79,12 +79,23 @@ def commission(n,history,attempt=0):
     rng=random.SystemRandom()
     rec=history[-65:]
     prompt="""You are the location scout and caption writer for Dreams From Another Life. Invent a wistful but fun choice among FIVE visually distinct places. Make it feel like a detail someone remembers about a friend. Concrete situations, lower-case casual English. PG. Environments only, unoccupied. No people, drugs, smoking, alcohol, violence, names, brands, written messages, calls to follow or like, hashtags or icons. No tag bait, no diagnosis, no promises or sales pitch. No AI cliches like vibes, ultimate, imagine this, escape reality, hits different, unlock or POV.
-Return JSON ONLY shaped exactly like {"topic":"2 to 4 words","question":"up to 13 words ending in ?","caption":"one or two natural sentences under 30 words","note":"a new brief phrase specific to the scene","shots":[{"weather":"rain","view":"description"}]}. The caption adds a specific human detail and invites a choice. The note introduces a song without naming it. shots must have exactly SIX objects. Shot 0 is an arresting believable establishing shot, one surreal visual idea. Then five direct choices that each CLEARLY show the object or place the question asks about. Change setting, color temperature, viewpoint, lighting, decor and geography. Make shot 5 the most surprising. For EACH view write 35-55 words in English as a precise cinematic location description for one vertical photograph. Include warm/cool contrast, tactile materials, signs someone just left. Large close foreground object and distant view. Frame through a big opening, with active light or visible weather. No signs, logos, collage, labels or letters. weather is exactly one of: rain (big rain window), snow (big snowy window), stars (visible starry sky), water (visible rippling water lower half), mist (visible foggy distance), wind (leaves or curtains). Choose effects that make sense. """
+Return JSON ONLY shaped exactly like {"topic":"2 to 4 words","question":"up to 13 words ending in ?","caption":"one or two natural sentences under 30 words","note":"a new brief phrase specific to the scene","shots":[{"weather":"rain","view":"description"}]}. The caption adds a specific human detail and invites a choice. The note introduces a song without naming it. shots must have exactly SIX objects, a prelude PLUS five options. Shot 0 is an arresting believable establishing shot, one surreal visual idea. Then five direct choices that each CLEARLY show the object or place the question asks about. Change setting, color temperature, viewpoint, lighting, decor and geography. Make shot 5 the most surprising. For EACH view write 35-55 words in English as a precise cinematic location description for one vertical photograph. Include warm/cool contrast, tactile materials, signs someone just left. Large close foreground object and distant view. Frame through a big opening, with active light or visible weather. No signs, logos, collage, labels or letters. weather is exactly one of: rain (big rain window), snow (big snowy window), stars (visible starry sky), water (visible rippling water lower half), mist (visible foggy distance), wind (leaves or curtains). Choose effects that make sense. """
     if fixed:brief='Choose scenes for this exact commission, use the listed question unchanged: '+fixed[1]+'. Account for: '+fixed[2]
     else:
         brief='Make a genuinely original premise, different even in meaning from all these recent topics: '+', '.join(r['topic'] for r in rec)+'. Creative direction: '+rng.choice(DIRECTIONS)+'. Use an unexpected specific location or relationship. A sample of tone only, not for reuse: '+rng.choice(SEEDS)[1]
     data=request([{'role':'system','content':prompt},{'role':'user','content':brief}])
-    if not isinstance(data,dict) or len(data['shots'])!=6:raise ValueError('Shot count')
+    if not isinstance(data,dict) or not isinstance(data.get('shots'),list) or len(data['shots'])<5:
+        print('Planner shape',type(data).__name__,len(data.get("shots",[])) if isinstance(data,dict) else '-')
+        raise ValueError('Shot count')
+    if len(data['shots'])==5:
+        # With five destinations generate the prelude from its own art direction.
+        entry=rng.choice([
+          ('rain','View through a rain-streaked windshield down an empty road running between huge black fir trees. A violet wall of storm clouds with one crack of warm orange light casts impossible pink reflections down the asphalt.'),
+          ('stars','At the top of an old coastal stairway, a door stands by itself with pale gold light spilling out into the night. Midnight sky of blue green stars over the black sea. Close white flowers and warm light.'),
+          ('mist','A single tiny station at the far end of a high wooden platform among immense pink clouds at dusk. A red signal lantern with visible light beams deep in the fog, wet boards reflecting apricot sunset.'),
+          ('wind','Looking up a winding steep path of glowing gold meadow grass to one small pocket of warm light in a giant purple thunderhead. Convincing mountain landscape at dusk, windblown daisies in the foreground.')])
+        data['shots'].insert(0,{'weather':entry[0],'view':entry[1]+' A hint of '+(fixed[0] if fixed else clean(data['topic'],3,44))+' on the way.'})
+    data["shots"]=data['shots'][:6]
     if fixed:topic,q,cap,note=fixed
     else:
         topic=clean(data['topic'],3,44).lower()
@@ -96,6 +107,7 @@ Return JSON ONLY shaped exactly like {"topic":"2 to 4 words","question":"up to 1
         if any(z in norm(cap+' '+q+' '+note) for z in ('mackey','how lucky we were','link in bio','drop a','tag a','send this')):raise ValueError('Promo copy in main post')
     scenes=[]
     for shot in data['shots']:
+        if not isinstance(shot,dict):raise ValueError('Shot not a record')
         w=shot['weather'].strip().lower()
         if w not in ('snow','rain','water','mist','wind','stars'):raise ValueError('Unrecognized weather')
         view=clean(shot['view'],72,590)
