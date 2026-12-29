@@ -13,6 +13,8 @@
  ],
  "id": "c07ddda472b26069",
  "number": 1,
+ "post": "6b3380ee540cfa944399223d",
+ "promo": "after",
  "scenes": [
   "4fbb9cc89e2faeef",
   "4566644bb78cc139",
@@ -22,7 +24,7 @@
   "55592d78fcb13cb9"
  ],
  "slot": "2026-12-29-1515",
- "status": "claim",
+ "status": "scheduled",
  "topic": "midnight hotel pool",
  "video": "b19ddb38cada1f072181d4035ff895b5419fe8d472c95e1e72c40b175a5c34bd",
  "words": [
