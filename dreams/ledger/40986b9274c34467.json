@@ -14,6 +14,8 @@
  "id": "40986b9274c34467",
  "made": "2026-12-29",
  "number": 3,
+ "post": "6b33844c13c76ae06237841b",
+ "promo": "after",
  "scenes": [
   "96ce191ae80ccb2a",
   "f2bb571957f1dadd",
@@ -23,7 +25,7 @@
   "b4b5253ec3f648c6"
  ],
  "slot": "2026-12-30-0915",
- "status": "claim",
+ "status": "scheduled",
  "topic": "basement reunion",
  "video": "0099b58c696b855024ef6b316dde76afe873c80772b43bfb86f3c4f4480440b0",
  "words": [
