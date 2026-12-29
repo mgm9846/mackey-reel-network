@@ -13,6 +13,8 @@
  ],
  "id": "d451a903d1534ed8",
  "number": 0,
+ "post": "6b3380ba13c76ae0623656ee",
+ "promo": "after",
  "scenes": [
   "dc364928f348dc86",
   "4d7d48c3c4ee911c",
@@ -22,7 +24,7 @@
   "b4bd0ba2baed110e"
  ],
  "slot": "2026-12-29-0915",
- "status": "claim",
+ "status": "scheduled",
  "topic": "snow day bedroom",
  "video": "08a0a87c5f8e8f64c5c72b0e318eb47652c4c79fecd95d5b1c43f9746840966a",
  "words": [
