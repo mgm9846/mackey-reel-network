@@ -13,6 +13,8 @@
  ],
  "id": "27e7a6a935a48c04",
  "number": 2,
+ "post": "6b33811c5a6ad1030a3aa1b6",
+ "promo": "after",
  "scenes": [
   "7b627b83c89b9de4",
   "38d3c713195272bd",
@@ -22,7 +24,7 @@
   "d9416d897ec31c5c"
  ],
  "slot": "2026-12-29-2115",
- "status": "claim",
+ "status": "scheduled",
  "topic": "road trip stop",
  "video": "bca3d75c8abee158d1c9b8a2f6090e779cab1a789b49a0ffeb2e25e7341b4e44",
  "words": [
