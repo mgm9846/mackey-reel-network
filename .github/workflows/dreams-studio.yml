@@ -1,40 +1,74 @@
 name: Dreams studio
 on:
   workflow_dispatch:
+    inputs:
+      task:
+        description: Check, refill or follow up
+        type: choice
+        options: [audit, refill, comments]
+        default: audit
+
 permissions:
   contents: read
 concurrency:
   group: dreams-buffer-queue
   cancel-in-progress: false
 jobs:
-  launch:
-    if: github.repository == 'mgm9846/mackey-reel-network' && github.ref == 'refs/heads/main'
+  dreams:
+    if: github.repository == 'mgm9846/mackey-reel-network' && github.ref == 'refs/heads/main' && vars.DREAMS_STUDIO_PAUSED != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     permissions:
       contents: write
+    env:
+      TASK: ${{ inputs.task || (github.event.schedule == '47 7,13,19 * * *' && 'refill') || 'comments' }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           ref: main
-      - name: Prepare renderer
+      - name: Prepare a single writer
         run: |
-          python3 -m venv .venv
+          python3 -m venv --system-site-packages .venv
+          .venv/bin/python -c "import requests" || .venv/bin/pip install -q requests
+          git config user.name 'Dreams studio'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+      - name: Audit queue and commission an original sample beyond the initial prompts
+        if: env.TASK == 'audit'
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          IG_ID: ${{ vars.ILLUSION_ID }}
+          GRAPH_VERSION: ${{ vars.GRAPH_VERSION }}
+          IG_TOKEN: ${{ secrets.ILLUSION_TOKEN || secrets.NETWORK_PUBLISH_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: .venv/bin/python -u dreams/daily.py audit
+      - name: Verify publication and leave one song comment on each matching Reel
+        if: env.TASK == 'comments'
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          IG_ID: ${{ vars.ILLUSION_ID }}
+          GRAPH_VERSION: ${{ vars.GRAPH_VERSION }}
+          IG_TOKEN: ${{ secrets.ILLUSION_TOKEN || secrets.NETWORK_PUBLISH_TOKEN }}
+        run: .venv/bin/python -u dreams/daily.py comments
+      - name: Find open dates and verify existing placements
+        id: plan
+        if: env.TASK == 'refill'
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+        run: .venv/bin/python -u dreams/daily.py plan
+      - name: Prepare the headless renderer
+        if: steps.plan.outputs.todo > 0
+        run: |
           .venv/bin/pip install -q Pillow requests numpy onnxruntime==1.25.1
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg fonts-liberation
-          git config user.name 'Dreams studio'
-          git config user.email 'github-actions[bot]@users.noreply.github.com'
-      - uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
-        with:
-          path: plates
-          key: opening-scenes-29-a
-          fail-on-cache-miss: true
       - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        if: steps.plan.outputs.todo > 0
         with:
           path: models
           key: dreams-geometry-v2
-      - name: Check the master excerpt
+      - name: Check audio digest
+        if: steps.plan.outputs.todo > 0
         env:
           CLIP_00: ${{ secrets.DREAMS_SAMPLE_7E29_00 }}
           CLIP_01: ${{ secrets.DREAMS_SAMPLE_7E29_01 }}
@@ -61,16 +95,10 @@ jobs:
           CLIP_22: ${{ secrets.DREAMS_SAMPLE_7E29_22 }}
           CLIP_23: ${{ secrets.DREAMS_SAMPLE_7E29_23 }}
         run: .venv/bin/python dreams/services.py music clip.m4a
-      - name: Render and schedule the first three
+      - name: Write, illustrate, animate, check and queue new films
+        if: steps.plan.outputs.todo > 0
         env:
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
-        run: .venv/bin/python -u dreams/start.py
-      - name: Secure the review exports
-        if: always() && hashFiles('finished/*.mp4') != ''
-        run: tar czf - finished | openssl cms -encrypt -binary -aes256 -out review.enc -outform DER dreams/review.crt
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
-        if: always() && hashFiles('review.enc') != ''
-        with:
-          name: final-reels
-          path: review.enc
-          retention-days: 1
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: .venv/bin/python -u dreams/daily.py produce

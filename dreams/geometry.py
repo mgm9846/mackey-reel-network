@@ -91,8 +91,11 @@ def fields(models,pic,weather,number,index,folder):
     (np.clip(masks,0,1)*255+.5).astype('uint8').tofile(folder/('f%d.bin'%index))
     np.asarray(pic.resize((1080,1920),Image.Resampling.LANCZOS)).tofile(folder/('i%d.rgb'%index))
     print('Depth',number,index,'water/window/sky/trees %s'%np.round(masks.mean((0,1))[[1,2,3,5]],3),flush=True)
+failed_index=-1
 def prepare(models,root,s,work):
+    global failed_index
     for i,c in enumerate(s['scenes']):
+        failed_index=i
         with Image.open(root/s['id']/('%d.jpg'%i)) as im:fields(models,im.convert('RGB'),c['weather'],s['number'],i,work/s['id'])
 if __name__=='__main__':
     models=load_models(Path(sys.argv[1]))

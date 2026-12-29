@@ -120,7 +120,7 @@ def schedule(s,due,movie,sha,fp):
     if dt(due) not in open_times(posts,hist,datetime.now(NY)):raise RuntimeError('Slot not available')
     if digest(movie.read_bytes())!=sha or any(h['video']==sha for h in hist) or duplicate(s,hist) or any(signature(p['text'])==signature(s['caption']) for p in posts):raise RuntimeError('Duplicate or modified film')
     r=record(s,due,sha,fp)
-    r.update(status='claim',asset=upload(movie))
+    r.update(status='claim',asset=upload(movie),made=datetime.now(timezone.utc).date().isoformat())
     checkpoint(r)
     post=create(r,s,not any(x.get('promo')=='after' for x in hist))
     verified=[p for p in snapshot() if p['id']==post]

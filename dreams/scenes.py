@@ -19,7 +19,7 @@ def acceptable(im,prev):
     if any((int(fp,16)^int(f,16)).bit_count()<39 for f in prev):return 'near copy'
     return None
 
-def build(s,root,previous,allow=True):
+def build(s,root,previous,allow=True,attempt=0):
     folder=root/s['id'];folder.mkdir(exist_ok=True,parents=True)
     hashes=[]
     for i,c in enumerate(s['scenes']):
@@ -28,7 +28,7 @@ def build(s,root,previous,allow=True):
             if f.exists() and not a:b=f.read_bytes()
             else:
                 if not allow:raise RuntimeError('Missing reviewed plate')
-                try:b=generate(art(c),seed(s['id']+':%d:%d'%(i,a)))
+                try:b=generate(art(c),seed(s['id']+':%d:%d'%(i,a+3*attempt)))
                 except RuntimeError:
                     if a==2:raise
                     time.sleep(5*(a+1));continue
