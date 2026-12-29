@@ -7,28 +7,70 @@ concurrency:
   group: dreams-buffer-queue
   cancel-in-progress: false
 jobs:
-  scene-study:
+  launch:
     if: github.repository == 'mgm9846/mackey-reel-network' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 16
+    timeout-minutes: 35
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          persist-credentials: false
-      - run: python3 -m venv .venv && .venv/bin/pip install -q Pillow requests numpy
-      - name: Build three sets of original environments
-        env:
-          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: .venv/bin/python dreams/scenes.py
-      - uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
+          ref: main
+      - name: Prepare renderer
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -q Pillow requests numpy onnxruntime==1.23.2
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-liberation2
+          git config user.name 'Dreams studio'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+      - uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: plates
           key: opening-scenes-29-a
-      - name: Wrap only the visual review set
-        run: tar czf - plates | openssl cms -encrypt -binary -aes256 -out review.enc -outform DER dreams/review.crt
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+          fail-on-cache-miss: true
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
         with:
-          name: scene-review
+          path: models
+          key: dreams-geometry-v2
+      - name: Check the master excerpt
+        env:
+          CLIP_00: ${{ secrets.DREAMS_SAMPLE_7E29_00 }}
+          CLIP_01: ${{ secrets.DREAMS_SAMPLE_7E29_01 }}
+          CLIP_02: ${{ secrets.DREAMS_SAMPLE_7E29_02 }}
+          CLIP_03: ${{ secrets.DREAMS_SAMPLE_7E29_03 }}
+          CLIP_04: ${{ secrets.DREAMS_SAMPLE_7E29_04 }}
+          CLIP_05: ${{ secrets.DREAMS_SAMPLE_7E29_05 }}
+          CLIP_06: ${{ secrets.DREAMS_SAMPLE_7E29_06 }}
+          CLIP_07: ${{ secrets.DREAMS_SAMPLE_7E29_07 }}
+          CLIP_08: ${{ secrets.DREAMS_SAMPLE_7E29_08 }}
+          CLIP_09: ${{ secrets.DREAMS_SAMPLE_7E29_09 }}
+          CLIP_10: ${{ secrets.DREAMS_SAMPLE_7E29_10 }}
+          CLIP_11: ${{ secrets.DREAMS_SAMPLE_7E29_11 }}
+          CLIP_12: ${{ secrets.DREAMS_SAMPLE_7E29_12 }}
+          CLIP_13: ${{ secrets.DREAMS_SAMPLE_7E29_13 }}
+          CLIP_14: ${{ secrets.DREAMS_SAMPLE_7E29_14 }}
+          CLIP_15: ${{ secrets.DREAMS_SAMPLE_7E29_15 }}
+          CLIP_16: ${{ secrets.DREAMS_SAMPLE_7E29_16 }}
+          CLIP_17: ${{ secrets.DREAMS_SAMPLE_7E29_17 }}
+          CLIP_18: ${{ secrets.DREAMS_SAMPLE_7E29_18 }}
+          CLIP_19: ${{ secrets.DREAMS_SAMPLE_7E29_19 }}
+          CLIP_20: ${{ secrets.DREAMS_SAMPLE_7E29_20 }}
+          CLIP_21: ${{ secrets.DREAMS_SAMPLE_7E29_21 }}
+          CLIP_22: ${{ secrets.DREAMS_SAMPLE_7E29_22 }}
+          CLIP_23: ${{ secrets.DREAMS_SAMPLE_7E29_23 }}
+        run: .venv/bin/python dreams/services.py music clip.m4a
+      - name: Render and schedule the first three
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+        run: .venv/bin/python -u dreams/start.py
+      - name: Secure the review exports
+        if: always() && hashFiles('finished/*.mp4') != ''
+        run: tar czf - finished | openssl cms -encrypt -binary -aes256 -out review.enc -outform DER dreams/review.crt
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always() && hashFiles('review.enc') != ''
+        with:
+          name: final-reels
           path: review.enc
           retention-days: 1
