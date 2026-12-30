@@ -14,6 +14,8 @@
  "id": "31b3e6b657cd1729",
  "made": "2026-12-30",
  "number": 6,
+ "post": "6b3525050ddb17bb3eedd10f",
+ "promo": "after",
  "scenes": [
   "87720ee985650d9d",
   "730e2239a893a28d",
@@ -23,7 +25,7 @@
   "76b7b14e6e5c8e93"
  ],
  "slot": "2026-12-31-0915",
- "status": "claim",
+ "status": "scheduled",
  "topic": "forever nap",
  "video": "ce0f8756bab009e75d7cf6c3d8e530fdfd6f9cdafdcb7895a5f3d9f01db5951f",
  "words": [
