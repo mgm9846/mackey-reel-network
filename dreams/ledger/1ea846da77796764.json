@@ -14,6 +14,8 @@
  "id": "1ea846da77796764",
  "made": "2026-12-31",
  "number": 9,
+ "post": "6b35a5bb5871fb99d597e46e",
+ "promo": "after",
  "scenes": [
   "18416c2fff91ff07",
   "c7cdbfad2cfbaab3",
@@ -23,7 +25,7 @@
   "ac05e2a780cd2b02"
  ],
  "slot": "2027-01-01-0915",
- "status": "claim",
+ "status": "scheduled",
  "topic": "favorite bathroom",
  "video": "fad3e972621cc33afd59f820756253253c49d8985fe42b1528319ce5c6705fc0",
  "words": [
