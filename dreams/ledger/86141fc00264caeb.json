@@ -14,6 +14,8 @@
  "id": "86141fc00264caeb",
  "made": "2026-12-31",
  "number": 8,
+ "post": "6b35a5671ce30ac4b734476b",
+ "promo": "after",
  "scenes": [
   "ce459e7cf4d0e642",
   "98c09ad399f6f564",
@@ -23,7 +25,7 @@
   "522d4ed0bdce7564"
  ],
  "slot": "2026-12-31-2115",
- "status": "claim",
+ "status": "scheduled",
  "topic": "last sunset",
  "video": "c02c260fb691223c4ba864f1ef57eda7d659079073ac4484a420f53a55e94a76",
  "words": [
