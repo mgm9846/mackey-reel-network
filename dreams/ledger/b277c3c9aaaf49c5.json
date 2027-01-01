@@ -1,0 +1,35 @@
+{
+ "asset": "6b36fb096e8ec2f4b152bdbd",
+ "caption": "562c30de738aed41e8f0040ea71db29d345cb52640c8c9ecbe9772907b12b277",
+ "comment": "for the loading screen while everyone joins \ud83e\udd0d the song is \u201chow lucky we were\u201d by mackey.",
+ "due": "2027-01-02T14:15:00+00:00",
+ "frames": [
+  "b869fc99fe37f1c0fd81dd30fce0dd6ef1680d673d71fd787d5bdd55b9503329",
+  "54d47cd06cc470c46ce06ac07cc07cc0bcc03bd6235627430ff3ef817fe000fc",
+  "c0ecc0e0d000d1ecdc84d79cc3c0cac8c3f4f210f230e7f1e10c45f905e901c1",
+  "648cf8c73e1334187285318778b1e6196c0df8a9706b39e7287f2c5b0ecf0faf",
+  "d001c001c001c001c401d001c031dca59d84d966c8ce8e8e858ff8c5ff87f1fc",
+  "3604d6c496a476a476e496a4f714b61c6249420d39eccfe0ff01896eb2c24585"
+ ],
+ "id": "b277c3c9aaaf49c5",
+ "made": "2027-01-01",
+ "number": 12,
+ "scenes": [
+  "df98e860ab5e080e",
+  "68c972ab639dd372",
+  "c94d8f8419a94233",
+  "1d80da3d5aed22cb",
+  "c9c6dff83e982894",
+  "cedf922238af4de0"
+ ],
+ "slot": "2027-01-02-0915",
+ "status": "claim",
+ "topic": "game room",
+ "video": "34920cca30cf2f32f06708f5a1fe16e5a1173211a516a5494c24f6afc6078edc",
+ "words": [
+  "1bd327956",
+  "8fb6d5f37",
+  "98f38f12d",
+  "cba06b573"
+ ]
+}
