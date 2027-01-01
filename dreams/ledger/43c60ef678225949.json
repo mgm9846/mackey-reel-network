@@ -14,6 +14,8 @@
  "id": "43c60ef678225949",
  "made": "2027-01-01",
  "number": 10,
+ "post": "6b36fa3abb0f54f22d2b61ce",
+ "promo": "after",
  "scenes": [
   "61b4ff08cbf9d4ed",
   "f1f3820fd8db5dc6",
@@ -23,7 +25,7 @@
   "198e53cfd12413b3"
  ],
  "slot": "2027-01-01-1515",
- "status": "claim",
+ "status": "scheduled",
  "topic": "midnight hangout",
  "video": "0d429fd9c0293f54138ed9808d51fde403b556047918d8baf4dc65313e5045f6",
  "words": [
