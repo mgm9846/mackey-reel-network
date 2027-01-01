@@ -14,6 +14,8 @@
  "id": "b277c3c9aaaf49c5",
  "made": "2027-01-01",
  "number": 12,
+ "post": "6b36fb0cbb0f54f22d2beca3",
+ "promo": "after",
  "scenes": [
   "df98e860ab5e080e",
   "68c972ab639dd372",
@@ -23,7 +25,7 @@
   "cedf922238af4de0"
  ],
  "slot": "2027-01-02-0915",
- "status": "claim",
+ "status": "scheduled",
  "topic": "game room",
  "video": "34920cca30cf2f32f06708f5a1fe16e5a1173211a516a5494c24f6afc6078edc",
  "words": [
